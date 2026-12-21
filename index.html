@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Saanp Seedhi Online 🐍🪜</title>
+  <!-- Tailwind CSS & PeerJS CDN (Zero API keys or backend required) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: radial-gradient(circle at top, #4c1d95 0%, #2e1065 45%, #1e1b4b 100%);
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Glassmorphism Cards */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 3D Juicy Buttons */
+    .btn-juicy {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      position: relative;
+    }
+    .btn-juicy:active:not(:disabled) {
+      transform: translateY(3px) scale(0.97);
+    }
+    .btn-juicy:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    /* Board Wrapper */
+    .board-container {
+      position: relative;
+      width: 100%;
+      max-width: min(94vw, 52dvh);
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      padding: 6px;
+      background: linear-gradient(145deg, #fbbf24, #d97706);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      overflow: hidden;
+      background: #fefce8;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+
+    .tile {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 2px 3px;
+      font-size: clamp(8px, 2.2vw, 12px);
+      font-weight: 800;
+      border: 0.5px solid rgba(0, 0, 0, 0.08);
+      line-height: 1;
+    }
+
+    .tile-100 {
+      background: linear-gradient(135deg, #fde047, #f59e0b) !important;
+      color: #78350f !important;
+    }
+
+    /* SVG Overlay */
+    .board-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Tokens Layer */
+    .tokens-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .player-token {
+      position: absolute;
+      width: 9%;
+      height: 9%;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(14px, 4.2vw, 22px);
+      transform: translate(-50%, -50%);
+      transition: left 0.21s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  top 0.21s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  transform 0.21s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.7);
+      border: 2.5px solid #ffffff;
+    }
+
+    .player-token.sliding {
+      transition: left 0.65s cubic-bezier(0.45, 0, 0.55, 1),
+                  top 0.65s cubic-bezier(0.45, 0, 0.55, 1);
+    }
+
+    .token-p1 {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+    }
+    .token-p2 {
+      background: linear-gradient(135deg, #f472b6, #db2777);
+    }
+
+    .token-pulse {
+      animation: tokenBounce 1.1s infinite ease-in-out;
+    }
+
+    @keyframes tokenBounce {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -62%) scale(1.12); }
+    }
+
+    /* Active Turn Glow */
+    .turn-active-p1 {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.75), inset 0 0 10px rgba(56, 189, 248, 0.25);
+      background: rgba(56, 189, 248, 0.22) !important;
+    }
+    .turn-active-p2 {
+      border-color: #f472b6 !important;
+      box-shadow: 0 0 18px rgba(244, 114, 182, 0.75), inset 0 0 10px rgba(244, 114, 182, 0.25);
+      background: rgba(244, 114, 182, 0.22) !important;
+    }
+
+    /* 3D Dice Styling */
+    .dice-box {
+      width: 66px;
+      height: 66px;
+      border-radius: 17px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      box-shadow: 0 7px 0 #94a3b8, 0 14px 24px rgba(0, 0, 0, 0.45), inset 0 2px 4px #ffffff;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px;
+      gap: 4px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .dice-btn:active:not(:disabled) .dice-box {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #94a3b8, 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .dice-rolling .dice-box {
+      animation: diceShake 0.16s infinite linear;
+    }
+
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1.06); }
+      25% { transform: rotate(12deg) scale(1.08); }
+      50% { transform: rotate(0deg) scale(1.06); }
+      75% { transform: rotate(-12deg) scale(1.08); }
+      100% { transform: rotate(0deg) scale(1.06); }
+    }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #1e293b;
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.1s, transform 0.1s;
+    }
+    .pip.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .pip.red {
+      background: #ef4444;
+    }
+
+    /* Floating Reactions */
+    .floating-emoji {
+      position: fixed;
+      bottom: 85px;
+      font-size: 40px;
+      pointer-events: none;
+      z-index: 100;
+      animation: floatUp 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(0.5) rotate(-10deg);
+        opacity: 0;
+      }
+      15% {
+        transform: translateY(-30px) scale(1.25) rotate(8deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-68vh) scale(1) rotate(-12deg);
+        opacity: 0;
+      }
+    }
+
+    /* Toast Notification */
+    #toast-container {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 90%;
+      max-width: 360px;
+    }
+
+    .toast-msg {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      animation: toastPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    @keyframes toastPop {
+      from { transform: translateY(-16px) scale(0.85); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 150;
+    }
+
+    /* Avatar Picker */
+    .avatar-option {
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .avatar-option.selected {
+      background: rgba(250, 204, 21, 0.28);
+      border-color: #facc15;
+      transform: scale(1.1);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Victory Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== LOBBY SCREEN ==================== -->
+  <div id="screen-lobby" class="w-full max-w-md px-4 py-4 flex flex-col items-center gap-3.5">
+    <!-- Title Header -->
+    <div class="text-center">
+      <div class="inline-flex items-center gap-2 bg-white/15 px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase text-amber-300 mb-1.5 border border-white/20">
+        <span>🐍 Online P2P Multiplayer 🪜</span>
+      </div>
+      <h1 class="text-4xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-pink-300 to-sky-300 drop-shadow">
+        Saanp Seedhi
+      </h1>
+      <p class="text-indigo-200 text-xs font-bold mt-0.5">Bhai-Behen Edition • Real-Time Fun!</p>
+    </div>
+
+    <!-- Player Profile Card -->
+    <div class="glass-card w-full rounded-3xl p-4 flex flex-col gap-3">
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-1">Apna Naam Likho</label>
+        <input id="input-name" type="text" maxlength="12" placeholder="e.g. Rohan ya Priya"
+          class="w-full px-4 py-2.5 rounded-2xl bg-slate-900/50 border border-white/20 text-white placeholder-indigo-300/60 font-bold text-base focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/40" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-1.5">Avatar Chuno</label>
+        <div id="avatar-grid" class="grid grid-cols-4 gap-2">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Online Room Actions -->
+    <div class="glass-card w-full rounded-3xl p-4 flex flex-col gap-3">
+      <button id="btn-create-room"
+        class="btn-juicy w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-display font-bold text-lg shadow-[0_5px_0_#b45309] flex items-center justify-center gap-2">
+        <span>🏠</span> Create Online Room
+      </button>
+
+      <div class="flex items-center gap-2">
+        <div class="h-px flex-1 bg-white/20"></div>
+        <span class="text-xs font-bold text-indigo-200 uppercase">Ya Join Karo</span>
+        <div class="h-px flex-1 bg-white/20"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <input id="input-room-code" type="text" inputmode="numeric" maxlength="4" placeholder="4-Digit Code"
+          class="flex-1 px-4 py-3 rounded-2xl bg-slate-900/50 border border-white/20 text-white text-center font-display font-bold text-lg tracking-widest placeholder-indigo-300/50 focus:outline-none focus:border-sky-400" />
+        <button id="btn-join-room"
+          class="btn-juicy px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-600 text-white font-display font-bold text-base shadow-[0_5px_0_#1d4ed8]">
+          Join 🚀
+        </button>
+      </div>
+    </div>
+
+    <!-- Pass & Play Offline Mode -->
+    <button id="btn-pass-play"
+      class="btn-juicy w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/25 text-indigo-100 font-bold text-sm flex items-center justify-center gap-2">
+      <span>📱</span> Pass & Play (Ek Hi Phone Par Khelo)
+    </button>
+  </div>
+
+  <!-- ==================== WAITING ROOM SCREEN ==================== -->
+  <div id="screen-waiting" class="hidden w-full max-w-md px-4 py-6 flex flex-col items-center gap-5">
+    <div class="glass-card w-full rounded-3xl p-6 text-center flex flex-col items-center gap-4">
+      <div class="w-16 h-16 rounded-full bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center text-3xl animate-bounce">
+        ⏳
+      </div>
+      <div>
+        <h2 class="text-2xl font-bold text-white">Room Ready Hai!</h2>
+        <p class="text-indigo-200 text-sm mt-1">Ye code ya invite link apni behen/bhai ko bhejo:</p>
+      </div>
+
+      <div class="w-full bg-slate-900/60 border-2 border-dashed border-amber-400/70 rounded-2xl py-4 px-4 flex flex-col items-center gap-1.5">
+        <span class="text-xs uppercase tracking-widest text-amber-300 font-bold">Room Code</span>
+        <div id="waiting-room-code" class="font-display text-5xl font-bold tracking-[0.25em] text-white pl-2">
+          ----
+        </div>
+      </div>
+
+      <div class="w-full grid grid-cols-2 gap-2.5">
+        <button id="btn-copy-code"
+          class="btn-juicy py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 text-white font-display font-bold text-sm shadow-[0_4px_0_#1d4ed8] flex items-center justify-center gap-1.5">
+          <span>📋</span> Copy Code
+        </button>
+        <button id="btn-share-invite"
+          class="btn-juicy py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-green-500 text-slate-950 font-display font-bold text-sm shadow-[0_4px_0_#15803d] flex items-center justify-center gap-1.5">
+          <span>📲</span> Share Invite
+        </button>
+      </div>
+
+      <div id="waiting-status" class="flex items-center gap-2 text-sm text-indigo-200 font-semibold mt-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>Player 2 ka intezaar ho raha hai...</span>
+      </div>
+
+      <button id="btn-cancel-wait"
+        class="mt-1 text-xs font-bold text-rose-300 hover:text-rose-200 underline underline-offset-4">
+        Cancel & Go Back
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <div id="screen-game" class="hidden w-full max-w-md h-[100dvh] px-3 py-2 flex flex-col items-center justify-between gap-1.5">
+
+    <!-- Top Utility Bar -->
+    <div class="w-full flex items-center justify-between gap-2">
+      <button id="btn-exit-game"
+        class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-bold text-indigo-100 active:scale-95">
+        ← Exit
+      </button>
+
+      <div id="conn-status-badge" class="px-3 py-1 rounded-full bg-slate-900/60 border border-white/20 text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+        <span id="conn-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="game-room-badge">ROOM: ----</span>
+      </div>
+
+      <button id="btn-mute"
+        class="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-base active:scale-95"
+        title="Toggle Sound">
+        🔊
+      </button>
+    </div>
+
+    <!-- Players HUD -->
+    <div class="w-full grid grid-cols-2 gap-2.5">
+      <!-- Player 1 Card -->
+      <div id="hud-p1" class="glass-card rounded-2xl px-3 py-2 flex items-center gap-2.5 transition-all duration-300">
+        <div id="hud-p1-avatar" class="w-10 h-10 rounded-full token-p1 border-2 border-white flex items-center justify-center text-xl shrink-0 shadow">
+          👦
+        </div>
+        <div class="min-w-0 flex-1">
+          <div id="hud-p1-name" class="font-bold text-sm truncate text-white">Player 1</div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold text-sky-300">Tile: <span id="hud-p1-pos">0</span></span>
+            <span id="hud-p1-turn" class="hidden text-[10px] px-1.5 py-0.5 rounded-md bg-sky-400 text-slate-950 font-extrabold uppercase">Turn</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player 2 Card -->
+      <div id="hud-p2" class="glass-card rounded-2xl px-3 py-2 flex items-center gap-2.5 transition-all duration-300">
+        <div id="hud-p2-avatar" class="w-10 h-10 rounded-full token-p2 border-2 border-white flex items-center justify-center text-xl shrink-0 shadow">
+          👧
+        </div>
+        <div class="min-w-0 flex-1">
+          <div id="hud-p2-name" class="font-bold text-sm truncate text-white">Player 2</div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold text-pink-300">Tile: <span id="hud-p2-pos">0</span></span>
+            <span id="hud-p2-turn" class="hidden text-[10px] px-1.5 py-0.5 rounded-md bg-pink-400 text-slate-950 font-extrabold uppercase">Turn</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10x10 Board -->
+    <div class="board-container my-auto">
+      <div class="board-inner">
+        <div id="board-grid" class="board-grid"></div>
+        <!-- Precise SVG Overlay for Ladders & Snakes -->
+        <svg id="board-svg" class="board-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+        <!-- Player Tokens Layer -->
+        <div class="tokens-layer">
+          <div id="token-p1" class="player-token token-p1" style="left: 5%; top: 95%; display: none;">👦</div>
+          <div id="token-p2" class="player-token token-p2" style="left: 5%; top: 95%; display: none;">👧</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls: Dice + Status + Reactions -->
+    <div class="w-full flex flex-col items-center gap-1.5">
+      <!-- Dice Row -->
+      <div class="w-full glass-card rounded-2xl px-3.5 py-2 flex items-center justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <div id="turn-banner" class="font-display font-bold text-base text-amber-300 truncate">
+            Your Turn! Roll karo 🎲
+          </div>
+          <div id="last-action-text" class="text-xs text-indigo-200 font-semibold truncate">
+            Game shuru! Pehle 100 par pahuncho.
+          </div>
+        </div>
+
+        <button id="btn-roll-dice" class="dice-btn btn-juicy shrink-0 focus:outline-none" aria-label="Roll Dice">
+          <div id="dice-box" class="dice-box">
+            <div class="pip" data-pip="0"></div>
+            <div class="pip" data-pip="1"></div>
+            <div class="pip" data-pip="2"></div>
+            <div class="pip" data-pip="3"></div>
+            <div class="pip" data-pip="4"></div>
+            <div class="pip" data-pip="5"></div>
+            <div class="pip" data-pip="6"></div>
+            <div class="pip" data-pip="7"></div>
+            <div class="pip" data-pip="8"></div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Quick Emoji Reaction Bar -->
+      <div class="w-full flex items-center justify-between gap-1.5 px-0.5">
+        <button class="reaction-btn flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xl active:scale-90 transition" data-emoji="😂">😂</button>
+        <button class="reaction-btn flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xl active:scale-90 transition" data-emoji="😭">😭</button>
+        <button class="reaction-btn flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xl active:scale-90 transition" data-emoji="🔥">🔥</button>
+        <button class="reaction-btn flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xl active:scale-90 transition" data-emoji="🐍">🐍</button>
+        <button class="reaction-btn flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xl active:scale-90 transition" data-emoji="👏">👏</button>
+        <button class="reaction-btn flex-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xl active:scale-90 transition" data-emoji="😜">😜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WIN MODAL ==================== -->
+  <div id="modal-win" class="hidden fixed inset-0 z-[140] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center flex flex-col items-center gap-4 border-2 border-amber-400/70">
+      <div class="text-6xl animate-bounce">🏆</div>
+      <div>
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-300">Champion!</div>
+        <h2 id="win-title" class="text-3xl font-display font-bold text-white mt-1">Player Jeet Gaya!</h2>
+        <p id="win-subtitle" class="text-sm text-indigo-200 mt-1">Kya khel tha! Ek aur match ho jaye?</p>
+      </div>
+
+      <div class="w-full flex flex-col gap-2.5 mt-2">
+        <button id="btn-play-again"
+          class="btn-juicy w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-display font-bold text-lg shadow-[0_5px_0_#b45309]">
+          🔄 Play Again (Rematch)
+        </button>
+        <button id="btn-win-lobby"
+          class="btn-juicy w-full py-2.5 rounded-2xl bg-white/10 border border-white/20 text-indigo-100 font-bold text-sm">
+          Back to Lobby
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DISCONNECT MODAL ==================== -->
+  <div id="modal-disconnect" class="hidden fixed inset-0 z-[145] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center flex flex-col items-center gap-4 border-2 border-rose-400/60">
+      <div class="text-5xl">📡</div>
+      <div>
+        <h2 class="text-2xl font-display font-bold text-white">Connection Tut Gaya!</h2>
+        <p id="disconnect-reason" class="text-sm text-indigo-200 mt-1">Doosra player disconnect ho gaya hai.</p>
+      </div>
+      <button id="btn-disconnect-lobby"
+        class="btn-juicy w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-display font-bold text-base shadow-[0_4px_0_#9f1239]">
+        Back to Lobby
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== GAME & PEERJS SCRIPT ==================== -->
+  <script>
+    // =========================================================
+    // 1. CONSTANTS & GAME DATA
+    // =========================================================
+    const PEER_PREFIX = "saanp-seedhi-";
+    const AVATARS = ["👦", "👧", "🐼", "🦊", "🐱", "🦁", "🦄", "😎"];
+
+    const LADDERS = {
+      4: 14,
+      9: 31,
+      20: 38,
+      28: 84,
+      40: 59,
+      51: 67,
+      63: 81,
+      71: 91
+    };
+
+    const SNAKES = {
+      17: 7,
+      54: 34,
+      62: 19,
+      64: 60,
+      87: 36,
+      93: 73,
+      95: 75,
+      98: 79
+    };
+
+    const SNAKE_COLORS = [
+      { body: "#ef4444", stripe: "#fca5a5" },
+      { body: "#8b5cf6", stripe: "#ddd6fe" },
+      { body: "#10b981", stripe: "#a7f3d0" },
+      { body: "#f97316", stripe: "#fed7aa" },
+      { body: "#ec4899", stripe: "#fbcfe8" },
+      { body: "#06b6d4", stripe: "#a5f3fc" },
+      { body: "#eab308", stripe: "#fef08a" },
+      { body: "#6366f1", stripe: "#c7d2fe" }
+    ];
+
+    const DICE_PIPS = {
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    // =========================================================
+    // 2. SOUND SYNTHESIZER (WEB AUDIO API - ZERO EXTERNAL FILES)
+    // =========================================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", volume = 0.15, delay = 0) {
+      if (isMuted) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration);
+    }
+
+    const SFX = {
+      diceTick: () => playTone(320 + Math.random() * 200, 0.05, "triangle", 0.12),
+      hop: (step = 0) => playTone(440 + step * 35, 0.09, "sine", 0.14),
+      ladder: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.16, "triangle", 0.16, i * 0.08));
+      },
+      snake: () => {
+        if (isMuted) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(480, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.55);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.55);
+      },
+      win: () => {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const delays = [0, 0.12, 0.24, 0.36, 0.52, 0.65];
+        notes.forEach((f, i) => playTone(f, 0.22, "triangle", 0.2, delays[i]));
+      },
+      pop: () => playTone(680, 0.07, "sine", 0.1)
+    };
+
+    // =========================================================
+    // 3. APPLICATION & PEERJS STATE
+    // =========================================================
+    const state = {
+      mode: "online", // "online" | "offline"
+      selectedAvatar: AVATARS[0],
+      roomCode: null,
+      myPlayerNum: 1, // 1 = Host, 2 = Guest
+      peer: null,
+      conn: null,
+      isConnected: false,
+      isAnimating: false,
+      visualPos: { 1: 0, 2: 0 },
+      gameData: null
+    };
+
+    // =========================================================
+    // 4. BOARD & SVG GENERATION
+    // =========================================================
+    function getTileCoords(num) {
+      const idx = num - 1;
+      const rowFromBottom = Math.floor(idx / 10);
+      const row = 9 - rowFromBottom;
+      const colInRow = idx % 10;
+      const col = rowFromBottom % 2 === 0 ? colInRow : 9 - colInRow;
+      return {
+        row,
+        col,
+        x: col * 100 + 50,
+        y: row * 100 + 50,
+        leftPct: col * 10 + 5,
+        topPct: row * 10 + 5
+      };
+    }
+
+    function buildBoard() {
+      const grid = document.getElementById("board-grid");
+      grid.innerHTML = "";
+
+      const palette = [
+        ["#fef08a", "#fde047"],
+        ["#fed7aa", "#fdba74"],
+        ["#fbcfe8", "#f9a8d4"],
+        ["#bbf7d0", "#86efac"],
+        ["#bae6fd", "#7dd3fc"]
+      ];
+
+      for (let r = 0; r < 10; r++) {
+        const rowFromBottom = 9 - r;
+        for (let c = 0; c < 10; c++) {
+          const num = rowFromBottom % 2 === 0
+            ? rowFromBottom * 10 + c + 1
+            : rowFromBottom * 10 + (9 - c) + 1;
+
+          const tile = document.createElement("div");
+          tile.className = "tile" + (num === 100 ? " tile-100" : "");
+          const colorSet = palette[(r + c) % palette.length];
+          tile.style.backgroundColor = (r + c) % 2 === 0 ? colorSet[0] : colorSet[1];
+          tile.style.color = "#1e293b";
+          tile.textContent = num === 100 ? "100👑" : num;
+          grid.appendChild(tile);
+        }
+      }
+
+      drawSnakesAndLaddersSVG();
+    }
+
+    function drawSnakesAndLaddersSVG() {
+      const svg = document.getElementById("board-svg");
+      svg.innerHTML = "";
+
+      const ns = "http://www.w3.org/2000/svg";
+      const createEl = (tag, attrs) => {
+        const el = document.createElementNS(ns, tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+        return el;
+      };
+
+      // --- DRAW WOODEN LADDERS ---
+      Object.entries(LADDERS).forEach(([startStr, end]) => {
+        const p1 = getTileCoords(Number(startStr));
+        const p2 = getTileCoords(end);
+
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        const ux = dx / len;
+        const uy = dy / len;
+        const px = -uy * 16;
+        const py = ux * 16;
+
+        const g = createEl("g", { opacity: "0.96" });
+
+        // Shadow
+        g.appendChild(createEl("line", {
+          x1: p1.x + px + 4, y1: p1.y + py + 5,
+          x2: p2.x + px + 4, y2: p2.y + py + 5,
+          stroke: "rgba(0,0,0,0.22)", "stroke-width": "10", "stroke-linecap": "round"
+        }));
+        g.appendChild(createEl("line", {
+          x1: p1.x - px + 4, y1: p1.y - py + 5,
+          x2: p2.x - px + 4, y2: p2.y - py + 5,
+          stroke: "rgba(0,0,0,0.22)", "stroke-width": "10", "stroke-linecap": "round"
+        }));
+
+        // Rungs
+        const steps = Math.max(3, Math.floor(len / 34));
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const rx = p1.x + dx * t;
+          const ry = p1.y + dy * t;
+          g.appendChild(createEl("line", {
+            x1: rx - px, y1: ry - py,
+            x2: rx + px, y2: ry + py,
+            stroke: "#92400e", "stroke-width": "8", "stroke-linecap": "round"
+          }));
+          g.appendChild(createEl("line", {
+            x1: rx - px, y1: ry - py,
+            x2: rx + px, y2: ry + py,
+            stroke: "#f59e0b", "stroke-width": "4", "stroke-linecap": "round"
+          }));
+        }
+
+        // Side Rails
+        [1, -1].forEach(dir => {
+          g.appendChild(createEl("line", {
+            x1: p1.x + px * dir, y1: p1.y + py * dir,
+            x2: p2.x + px * dir, y2: p2.y + py * dir,
+            stroke: "#78350f", "stroke-width": "11", "stroke-linecap": "round"
+          }));
+          g.appendChild(createEl("line", {
+            x1: p1.x + px * dir, y1: p1.y + py * dir,
+            x2: p2.x + px * dir, y2: p2.y + py * dir,
+            stroke: "#fbbf24", "stroke-width": "5.5", "stroke-linecap": "round"
+          }));
+        });
+
+        svg.appendChild(g);
+      });
+
+      // --- DRAW CARTOON SNAKES ---
+      Object.entries(SNAKES).forEach(([headStr, tail], idx) => {
+        const head = getTileCoords(Number(headStr));
+        const end = getTileCoords(tail);
+        const colors = SNAKE_COLORS[idx % SNAKE_COLORS.length];
+
+        const dx = end.x - head.x;
+        const dy = end.y - head.y;
+        const len = Math.hypot(dx, dy);
+        const nx = -dy / len;
+        const ny = dx / len;
+        const wave = Math.min(75, Math.max(35, len * 0.22));
+        const sign = idx % 2 === 0 ? 1 : -1;
+
+        const cp1x = head.x + dx * 0.33 + nx * wave * sign;
+        const cp1y = head.y + dy * 0.33 + ny * wave * sign;
+        const cp2x = head.x + dx * 0.66 - nx * wave * sign;
+        const cp2y = head.y + dy * 0.66 - ny * wave * sign;
+
+        const pathD = `M ${head.x} ${head.y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${end.x} ${end.y}`;
+        const g = createEl("g", {});
+
+        // Drop Shadow
+        g.appendChild(createEl("path", {
+          d: pathD, fill: "none", stroke: "rgba(0,0,0,0.22)",
+          "stroke-width": "22", "stroke-linecap": "round",
+          transform: "translate(4, 6)"
+        }));
+
+        // Outer Dark Outline
+        g.appendChild(createEl("path", {
+          d: pathD, fill: "none", stroke: "#1e293b",
+          "stroke-width": "21", "stroke-linecap": "round"
+        }));
+
+        // Main Colored Body
+        g.appendChild(createEl("path", {
+          d: pathD, fill: "none", stroke: colors.body,
+          "stroke-width": "15", "stroke-linecap": "round"
+        }));
+
+        // Decorative Dashed Stripes
+        g.appendChild(createEl("path", {
+          d: pathD, fill: "none", stroke: colors.stripe,
+          "stroke-width": "7", "stroke-linecap": "round",
+          "stroke-dasharray": "10 18"
+        }));
+
+        // Snake Head
+        const angle = Math.atan2(cp1y - head.y, cp1x - head.x) * (180 / Math.PI) + 180;
+        const headG = createEl("g", {
+          transform: `translate(${head.x}, ${head.y}) rotate(${angle})`
+        });
+
+        // Forked Tongue
+        headG.appendChild(createEl("path", {
+          d: "M 14 0 L 26 0 L 32 -5 M 26 0 L 32 5",
+          fill: "none", stroke: "#dc2626", "stroke-width": "3", "stroke-linecap": "round"
+        }));
+
+        // Head Oval
+        headG.appendChild(createEl("ellipse", {
+          cx: "2", cy: "0", rx: "16", ry: "13",
+          fill: colors.body, stroke: "#1e293b", "stroke-width": "3"
+        }));
+
+        // Cute Eyes
+        headG.appendChild(createEl("circle", { cx: "7", cy: "-5.5", r: "4.2", fill: "#ffffff" }));
+        headG.appendChild(createEl("circle", { cx: "7", cy: "5.5", r: "4.2", fill: "#ffffff" }));
+        headG.appendChild(createEl("circle", { cx: "8.5", cy: "-5.5", r: "2.1", fill: "#0f172a" }));
+        headG.appendChild(createEl("circle", { cx: "8.5", cy: "5.5", r: "2.1", fill: "#0f172a" }));
+
+        g.appendChild(headG);
+        svg.appendChild(g);
+      });
+    }
+
+    // =========================================================
+    // 5. UI HELPERS (TOASTS, DICE, TOKENS, REACTIONS, CONFETTI)
+    // =========================================================
+    function showToast(msg, duration = 2600) {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = "toast-msg";
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, duration);
+    }
+
+    function setDiceFace(val) {
+      const pips = document.querySelectorAll("#dice-box .pip");
+      const active = DICE_PIPS[val] || DICE_PIPS[1];
+      pips.forEach((pip, idx) => {
+        pip.classList.toggle("show", active.includes(idx));
+        pip.classList.toggle("red", val === 6 || val === 1);
+      });
+    }
+
+    function updateTokenPositions(slidingPlayer = null) {
+      const p1El = document.getElementById("token-p1");
+      const p2El = document.getElementById("token-p2");
+
+      const pos1 = state.visualPos[1];
+      const pos2 = state.visualPos[2];
+      const sameTile = pos1 === pos2 && pos1 > 0;
+
+      [1, 2].forEach(pNum => {
+        const el = pNum === 1 ? p1El : p2El;
+        const pos = state.visualPos[pNum];
+        el.classList.toggle("sliding", slidingPlayer === pNum);
+
+        if (pos <= 0) {
+          el.style.display = "none";
+        } else {
+          el.style.display = "flex";
+          const coords = getTileCoords(pos);
+          const offsetX = sameTile ? (pNum === 1 ? -1.8 : 1.8) : 0;
+          const offsetY = sameTile ? (pNum === 1 ? -1.4 : 1.4) : 0;
+          el.style.left = `${coords.leftPct + offsetX}%`;
+          el.style.top = `${coords.topPct + offsetY}%`;
+        }
+      });
+    }
+
+    function spawnFloatingEmoji(emoji) {
+      SFX.pop();
+      for (let i = 0; i < 3; i++) {
+        setTimeout(() => {
+          const el = document.createElement("div");
+          el.className = "floating-emoji";
+          el.textContent = emoji;
+          el.style.left = `${15 + Math.random() * 70}vw`;
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 2250);
+        }, i * 160);
+      }
+    }
+
+    function copyTextToClipboard(text, successMsg = "Copied! 📋") {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch (e) {
+        showToast(text);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getInviteUrl(code) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", code);
+      return url.toString();
+    }
+
+    function shareInvite() {
+      if (!state.roomCode) return;
+      const inviteUrl = getInviteUrl(state.roomCode);
+      const shareText = `Aaja Saanp Seedhi Online khelte hain! 🐍🪜\nRoom Code: ${state.roomCode}\nLink: ${inviteUrl}`;
+
+      if (navigator.share) {
+        navigator.share({
+          title: "Saanp Seedhi Online 🐍🪜",
+          text: `Aaja Saanp Seedhi khelte hain! Room Code: ${state.roomCode}`,
+          url: inviteUrl
+        }).catch(() => {
+          copyTextToClipboard(inviteUrl, "Invite Link Copy Ho Gaya! 📲");
+        });
+      } else {
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+        window.open(waUrl, "_blank");
+        copyTextToClipboard(inviteUrl, "Invite Link Copy Ho Gaya! 📲");
+      }
+    }
+
+    // Confetti Animation
+    let confettiAnimId = null;
+    function startConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#fbbf24", "#f472b6", "#38bdf8", "#34d399", "#a78bfa", "#fb7185"];
+      const pieces = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 2.5 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.5,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 8
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += p.vrot;
+          if (p.y > canvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        confettiAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // =========================================================
+    // 6. SCREEN NAVIGATION & HUD SYNC
+    // =========================================================
+    function showScreen(name) {
+      document.getElementById("screen-lobby").classList.toggle("hidden", name !== "lobby");
+      document.getElementById("screen-waiting").classList.toggle("hidden", name !== "waiting");
+      document.getElementById("screen-game").classList.toggle("hidden", name !== "game");
+    }
+
+    function updateConnectionBadge(statusText, colorClass) {
+      const dot = document.getElementById("conn-dot");
+      const badge = document.getElementById("game-room-badge");
+      dot.className = `w-2 h-2 rounded-full ${colorClass}`;
+      badge.textContent = statusText;
+    }
+
+    function renderHUD() {
+      const g = state.gameData;
+      if (!g) return;
+
+      document.getElementById("hud-p1-name").textContent = g.p1.name;
+      document.getElementById("hud-p1-avatar").textContent = g.p1.avatar;
+      document.getElementById("hud-p1-pos").textContent = state.visualPos[1];
+      document.getElementById("token-p1").textContent = g.p1.avatar;
+
+      document.getElementById("hud-p2-name").textContent = g.p2.name;
+      document.getElementById("hud-p2-avatar").textContent = g.p2.avatar;
+      document.getElementById("hud-p2-pos").textContent = state.visualPos[2];
+      document.getElementById("token-p2").textContent = g.p2.avatar;
+
+      const hud1 = document.getElementById("hud-p1");
+      const hud2 = document.getElementById("hud-p2");
+      const t1 = document.getElementById("hud-p1-turn");
+      const t2 = document.getElementById("hud-p2-turn");
+
+      hud1.classList.toggle("turn-active-p1", g.turn === 1 && g.status === "playing");
+      hud2.classList.toggle("turn-active-p2", g.turn === 2 && g.status === "playing");
+      t1.classList.toggle("hidden", g.turn !== 1 || g.status !== "playing");
+      t2.classList.toggle("hidden", g.turn !== 2 || g.status !== "playing");
+
+      document.getElementById("token-p1").classList.toggle("token-pulse", g.turn === 1 && g.status === "playing" && !state.isAnimating);
+      document.getElementById("token-p2").classList.toggle("token-pulse", g.turn === 2 && g.status === "playing" && !state.isAnimating);
+
+      const isMyTurn = state.mode === "offline" || (state.isConnected && g.turn === state.myPlayerNum);
+      const diceBtn = document.getElementById("btn-roll-dice");
+      diceBtn.disabled = state.isAnimating || g.status !== "playing" || !isMyTurn;
+
+      const activePlayer = g.turn === 1 ? g.p1 : g.p2;
+      const banner = document.getElementById("turn-banner");
+      if (g.status === "finished") {
+        banner.textContent = "Match Khatam! 🏆";
+      } else if (state.mode === "offline") {
+        banner.textContent = `${activePlayer.avatar} ${activePlayer.name} ki Baari!`;
+      } else if (isMyTurn) {
+        banner.textContent = "Aapki Baari! Dice Roll Karo 🎲";
+      } else {
+        banner.textContent = `${activePlayer.name} roll kar raha hai...`;
+      }
+    }
+
+    // =========================================================
+    // 7. CORE GAMEPLAY & MOVE ANIMATION
+    // =========================================================
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function computeMove(playerNum, currentPos, roll) {
+      let target = currentPos + roll;
+      let event = "none";
+      let landed = target;
+      let finalPos = target;
+
+      if (target > 100) {
+        event = "overshoot";
+        landed = currentPos;
+        finalPos = currentPos;
+      } else if (target === 100) {
+        event = "win";
+        landed = 100;
+        finalPos = 100;
+      } else if (LADDERS[target]) {
+        event = "ladder";
+        landed = target;
+        finalPos = LADDERS[target];
+      } else if (SNAKES[target]) {
+        event = "snake";
+        landed = target;
+        finalPos = SNAKES[target];
+      }
+
+      const bonusTurn = roll === 6 && event !== "win";
+      const nextTurn = bonusTurn ? playerNum : (playerNum === 1 ? 2 : 1);
+
+      return {
+        player: playerNum,
+        roll,
+        from: currentPos,
+        landed,
+        to: finalPos,
+        event,
+        bonusTurn,
+        nextTurn
+      };
+    }
+
+    async function applyAndAnimateMove(move) {
+      if (!state.gameData) return;
+      state.isAnimating = true;
+
+      if (move.player === 1) state.gameData.p1.pos = move.to;
+      else state.gameData.p2.pos = move.to;
+      state.gameData.turn = move.nextTurn;
+      if (move.event === "win") {
+        state.gameData.status = "finished";
+        state.gameData.winner = move.player;
+      }
+
+      renderHUD();
+
+      const diceBtn = document.getElementById("btn-roll-dice");
+      const actionText = document.getElementById("last-action-text");
+      const mover = move.player === 1 ? state.gameData.p1 : state.gameData.p2;
+
+      // 1. Dice Roll Animation
+      diceBtn.classList.add("dice-rolling");
+      for (let i = 0; i < 8; i++) {
+        setDiceFace(Math.floor(Math.random() * 6) + 1);
+        SFX.diceTick();
+        await sleep(65);
+      }
+      diceBtn.classList.remove("dice-rolling");
+      setDiceFace(move.roll);
+
+      if (move.event === "overshoot") {
+        actionText.textContent = `${mover.name} ne ${move.roll} laaya — 100 ke liye exact number chahiye!`;
+        showToast("Exact roll chahiye 100 ke liye! 🎯", 2000);
+        await sleep(450);
+      } else {
+        actionText.textContent = `${mover.name} ne ${move.roll} roll kiya!`;
+        // 2. Step-by-step tile hopping
+        for (let step = move.from + 1; step <= move.landed; step++) {
+          state.visualPos[move.player] = step;
+          updateTokenPositions(null);
+          SFX.hop(step - move.from);
+          document.getElementById(`hud-p${move.player}-pos`).textContent = step;
+          await sleep(220);
+        }
+
+        // 3. Ladder or Snake Event
+        if (move.event === "ladder") {
+          showToast("Seedhi chadh gaye! 🪜✨");
+          actionText.textContent = `${mover.name} seedhi se ${move.landed} → ${move.to} pahunch gaya! 🪜`;
+          SFX.ladder();
+          await sleep(240);
+          state.visualPos[move.player] = move.to;
+          updateTokenPositions(move.player);
+          document.getElementById(`hud-p${move.player}-pos`).textContent = move.to;
+          await sleep(660);
+        } else if (move.event === "snake") {
+          showToast("Saanp ne kaat liya! 🐍😱");
+          actionText.textContent = `Oh no! ${mover.name} ${move.landed} → ${move.to} fisal gaya! 🐍`;
+          SFX.snake();
+          await sleep(240);
+          state.visualPos[move.player] = move.to;
+          updateTokenPositions(move.player);
+          document.getElementById(`hud-p${move.player}-pos`).textContent = move.to;
+          await sleep(660);
+        }
+      }
+
+      if (move.bonusTurn) {
+        showToast("6! Bonus Turn! Ek aur baari! 🎉🎲");
+      }
+
+      // 4. Win Check
+      if (move.event === "win") {
+        SFX.win();
+        startConfetti();
+        document.getElementById("win-title").textContent = `${mover.avatar} ${mover.name} Jeet Gaya!`;
+        document.getElementById("win-subtitle").textContent = "Saanp Seedhi ka asli Champion! Ek aur match?";
+        document.getElementById("modal-win").classList.remove("hidden");
+      }
+
+      state.isAnimating = false;
+      renderHUD();
+    }
+
+    async function handleRollDice() {
+      if (state.isAnimating || !state.gameData || state.gameData.status !== "playing") return;
+      const g = state.gameData;
+
+      if (state.mode === "online" && (!state.isConnected || g.turn !== state.myPlayerNum)) return;
+
+      const playerNum = g.turn;
+      const currentPos = playerNum === 1 ? g.p1.pos : g.p2.pos;
+      const roll = Math.floor(Math.random() * 6) + 1;
+      const move = computeMove(playerNum, currentPos, roll);
+
+      if (state.mode === "online" && state.conn && state.conn.open) {
+        state.conn.send({ type: "move", move });
+      }
+
+      await applyAndAnimateMove(move);
+    }
+
+    // =========================================================
+    // 8. PEERJS MULTIPLAYER LOGIC (GITHUB PAGES READY)
+    // =========================================================
+    function destroyPeer() {
+      if (state.conn) {
+        try { state.conn.close(); } catch (e) {}
+        state.conn = null;
+      }
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+        state.peer = null;
+      }
+      state.isConnected = false;
+    }
+
+    function sendPeerMessage(payload) {
+      if (state.conn && state.conn.open) {
+        state.conn.send(payload);
+      }
+    }
+
+    function setupConnectionHandlers(conn) {
+      state.conn = conn;
+
+      conn.on("data", (data) => {
+        if (!data || !data.type) return;
+
+        switch (data.type) {
+          case "join-info":
+            if (state.myPlayerNum === 1) {
+              let guestAvatar = data.avatar;
+              if (guestAvatar === state.gameData.p1.avatar) {
+                guestAvatar = AVATARS.find(a => a !== state.gameData.p1.avatar) || "👧";
+              }
+              state.gameData.p2 = { name: data.name, avatar: guestAvatar, pos: 0 };
+              state.gameData.status = "playing";
+              state.isConnected = true;
+
+              sendPeerMessage({
+                type: "start-game",
+                p1: state.gameData.p1,
+                p2: state.gameData.p2
+              });
+
+              updateConnectionBadge(`LIVE • ${state.roomCode}`, "bg-emerald-400");
+              showScreen("game");
+              updateTokenPositions();
+              renderHUD();
+              showToast(`${state.gameData.p2.avatar} ${state.gameData.p2.name} ne join kar liya! 🎉`);
+            }
+            break;
+
+          case "start-game":
+            state.gameData = {
+              status: "playing",
+              p1: data.p1,
+              p2: data.p2,
+              turn: 1,
+              winner: null
+            };
+            state.visualPos = { 1: 0, 2: 0 };
+            state.isConnected = true;
+            updateConnectionBadge(`LIVE • ${state.roomCode}`, "bg-emerald-400");
+            showScreen("game");
+            updateTokenPositions();
+            renderHUD();
+            showToast(`Connected! ${data.p1.name} ke saath match shuru! 🚀`);
+            break;
+
+          case "move":
+            applyAndAnimateMove(data.move);
+            break;
+
+          case "reaction":
+            spawnFloatingEmoji(data.emoji);
+            break;
+
+          case "rematch":
+            resetMatchLocally();
+            showToast("Rematch Shuru! 🔥");
+            break;
+        }
+      });
+
+      conn.on("close", () => {
+        if (state.mode === "online" && !document.getElementById("screen-game").classList.contains("hidden")) {
+          state.isConnected = false;
+          updateConnectionBadge("DISCONNECTED", "bg-rose-500");
+          document.getElementById("disconnect-reason").textContent = "Doosra player game chhod kar chala gaya.";
+          document.getElementById("modal-disconnect").classList.remove("hidden");
+        }
+      });
+
+      conn.on("error", (err) => {
+        console.error("Connection error:", err);
+        showToast("Connection mein dikkat aayi!");
+      });
+    }
+
+    function createOnlineRoom(retryCount = 0) {
+      if (typeof Peer === "undefined") {
+        showToast("PeerJS load nahi hua. Internet check karo!");
+        return;
+      }
+
+      destroyPeer();
+      const myName = document.getElementById("input-name").value.trim() || "Player 1";
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const peerId = `${PEER_PREFIX}${code}`;
+
+      document.getElementById("waiting-room-code").textContent = "....";
+      showScreen("waiting");
+
+      const peer = new Peer(peerId);
+      state.peer = peer;
+      state.mode = "online";
+      state.myPlayerNum = 1;
+      state.roomCode = code;
+      state.visualPos = { 1: 0, 2: 0 };
+      state.gameData = {
+        status: "waiting",
+        p1: { name: myName, avatar: state.selectedAvatar, pos: 0 },
+        p2: { name: "Waiting...", avatar: "👧", pos: 0 },
+        turn: 1,
+        winner: null
+      };
+
+      peer.on("open", () => {
+        document.getElementById("waiting-room-code").textContent = code;
+        showToast("Room Ready! Code share karo 📲");
+      });
+
+      peer.on("connection", (conn) => {
+        if (state.conn && state.conn.open) {
+          conn.close();
+          return;
+        }
+        setupConnectionHandlers(conn);
+      });
+
+      peer.on("error", (err) => {
+        if (err.type === "unavailable-id" && retryCount < 5) {
+          createOnlineRoom(retryCount + 1);
+        } else {
+          console.error("Peer error:", err);
+          showToast("Room create nahi ho paaya. Dobara try karo!");
+          exitToLobby();
+        }
+      });
+    }
+
+    function joinOnlineRoom() {
+      if (typeof Peer === "undefined") {
+        showToast("PeerJS load nahi hua. Internet check karo!");
+        return;
+      }
+
+      const code = document.getElementById("input-room-code").value.trim();
+      if (!/^\d{4}$/.test(code)) {
+        showToast("Valid 4-digit Room Code daalo!");
+        return;
+      }
+
+      destroyPeer();
+      const myName = document.getElementById("input-name").value.trim() || "Player 2";
+      const joinBtn = document.getElementById("btn-join-room");
+      joinBtn.disabled = true;
+      joinBtn.textContent = "Joining...";
+
+      const peer = new Peer();
+      state.peer = peer;
+      state.mode = "online";
+      state.myPlayerNum = 2;
+      state.roomCode = code;
+
+      let connectedTimeout = setTimeout(() => {
+        if (!state.isConnected) {
+          joinBtn.disabled = false;
+          joinBtn.textContent = "Join 🚀";
+          showToast("Room nahi mila! Code check karo ❌");
+          destroyPeer();
+        }
+      }, 9000);
+
+      peer.on("open", () => {
+        const conn = peer.connect(`${PEER_PREFIX}${code}`, { reliable: true });
+        setupConnectionHandlers(conn);
+
+        conn.on("open", () => {
+          clearTimeout(connectedTimeout);
+          joinBtn.disabled = false;
+          joinBtn.textContent = "Join 🚀";
+          conn.send({
+            type: "join-info",
+            name: myName,
+            avatar: state.selectedAvatar
+          });
+        });
+      });
+
+      peer.on("error", (err) => {
+        clearTimeout(connectedTimeout);
+        joinBtn.disabled = false;
+        joinBtn.textContent = "Join 🚀";
+        console.error("Join Peer error:", err);
+        showToast("Room nahi mila ya host offline hai! ❌");
+        destroyPeer();
+      });
+    }
+
+    // =========================================================
+    // 9. OFFLINE MODE, REMATCH & EXIT
+    // =========================================================
+    function startPassAndPlay() {
+      destroyPeer();
+      const p1Name = document.getElementById("input-name").value.trim() || "Bhai";
+      const p2Avatar = AVATARS.find(a => a !== state.selectedAvatar) || "👧";
+
+      state.mode = "offline";
+      state.roomCode = null;
+      state.myPlayerNum = 1;
+      state.visualPos = { 1: 0, 2: 0 };
+      state.gameData = {
+        status: "playing",
+        p1: { name: p1Name, avatar: state.selectedAvatar, pos: 0 },
+        p2: { name: "Behen", avatar: p2Avatar, pos: 0 },
+        turn: 1,
+        winner: null
+      };
+
+      updateConnectionBadge("PASS & PLAY 📱", "bg-amber-400");
+      document.getElementById("last-action-text").textContent = "Game shuru! Pehle 100 par pahuncho.";
+      updateTokenPositions();
+      renderHUD();
+      showScreen("game");
+    }
+
+    function resetMatchLocally() {
+      stopConfetti();
+      document.getElementById("modal-win").classList.add("hidden");
+      if (!state.gameData) return;
+
+      state.gameData.status = "playing";
+      state.gameData.p1.pos = 0;
+      state.gameData.p2.pos = 0;
+      state.gameData.turn = 1;
+      state.gameData.winner = null;
+      state.visualPos = { 1: 0, 2: 0 };
+      state.isAnimating = false;
+      document.getElementById("last-action-text").textContent = "Naya match shuru! Good luck 🍀";
+      updateTokenPositions();
+      renderHUD();
+    }
+
+    function handleRematch() {
+      resetMatchLocally();
+      if (state.mode === "online") {
+        sendPeerMessage({ type: "rematch" });
+      }
+      showToast("Naya Match Shuru! 🔥");
+    }
+
+    function sendReaction(emoji) {
+      spawnFloatingEmoji(emoji);
+      if (state.mode === "online") {
+        sendPeerMessage({ type: "reaction", emoji });
+      }
+    }
+
+    function exitToLobby() {
+      destroyPeer();
+      stopConfetti();
+      document.getElementById("modal-win").classList.add("hidden");
+      document.getElementById("modal-disconnect").classList.add("hidden");
+      state.gameData = null;
+      state.roomCode = null;
+      state.isAnimating = false;
+      showScreen("lobby");
+    }
+
+    // =========================================================
+    // 10. INITIALIZATION & EVENT LISTENERS
+    // =========================================================
+    function initAvatarPicker() {
+      const grid = document.getElementById("avatar-grid");
+      grid.innerHTML = "";
+      AVATARS.forEach((emoji, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "avatar-option h-11 rounded-2xl bg-slate-900/50 border-2 border-white/15 flex items-center justify-center text-2xl" + (idx === 0 ? " selected" : "");
+        btn.textContent = emoji;
+        btn.addEventListener("click", () => {
+          SFX.pop();
+          state.selectedAvatar = emoji;
+          document.querySelectorAll(".avatar-option").forEach(b => b.classList.remove("selected"));
+          btn.classList.add("selected");
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function checkUrlRoomParam() {
+      const params = new URLSearchParams(window.location.search);
+      const room = params.get("room");
+      if (room && /^\d{4}$/.test(room)) {
+        document.getElementById("input-room-code").value = room;
+        showToast(`Room ${room} pre-filled! Apna naam likho aur Join dabao 🚀`, 3500);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initAvatarPicker();
+      buildBoard();
+      setDiceFace(6);
+      checkUrlRoomParam();
+
+      document.getElementById("btn-create-room").addEventListener("click", () => createOnlineRoom(0));
+      document.getElementById("btn-join-room").addEventListener("click", joinOnlineRoom);
+      document.getElementById("btn-pass-play").addEventListener("click", startPassAndPlay);
+      document.getElementById("btn-copy-code").addEventListener("click", () => {
+        if (state.roomCode) copyTextToClipboard(state.roomCode, "Room Code Copy Ho Gaya! 📋");
+      });
+      document.getElementById("btn-share-invite").addEventListener("click", shareInvite);
+      document.getElementById("btn-cancel-wait").addEventListener("click", exitToLobby);
+      document.getElementById("btn-exit-game").addEventListener("click", exitToLobby);
+      document.getElementById("btn-roll-dice").addEventListener("click", handleRollDice);
+      document.getElementById("btn-play-again").addEventListener("click", handleRematch);
+      document.getElementById("btn-win-lobby").addEventListener("click", exitToLobby);
+      document.getElementById("btn-disconnect-lobby").addEventListener("click", exitToLobby);
+
+      document.getElementById("btn-mute").addEventListener("click", (e) => {
+        isMuted = !isMuted;
+        e.currentTarget.textContent = isMuted ? "🔇" : "🔊";
+        showToast(isMuted ? "Sound Muted 🔇" : "Sound On 🔊", 1400);
+      });
+
+      document.querySelectorAll(".reaction-btn").forEach(btn => {
+        btn.addEventListener("click", () => sendReaction(btn.dataset.emoji));
+      });
+    });
+  </script>
+</body>
+</html>
